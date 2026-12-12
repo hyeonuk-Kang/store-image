@@ -8,13 +8,13 @@ import {
   restoreAuthState,
   saveAuthState,
   signInDemoAccount,
-} from './auth.js?v=20261212-3';
+} from './auth.js?v=20261212-4';
 import {
   deleteMedia,
   fetchGallery,
   fetchWhoAmI,
   uploadMedia,
-} from './api.js?v=20261212-3';
+} from './api.js?v=20261212-4';
 import {
   driveDownloadUrl,
   driveHighResUrl,
@@ -35,7 +35,7 @@ import {
   toggleSelectAll,
   toggleSelectId,
   validateUploadFile,
-} from './utils.js?v=20261212-3';
+} from './utils.js?v=20261212-4';
 
 const config = {
   eventTitle: '사랑하는 할머니 팔순잔치 앨범',
@@ -69,6 +69,8 @@ let selectedIds = new Set();
 let downloadedIds = loadDownloadedIds(window.localStorage);
 let currentGroups = [];
 let isDownloadingBatch = false;
+let isRefreshing = false;
+let lastLoadedAtMs = 0;
 
 // DOM Elements
 const demoBanner = document.getElementById('demoBanner');
@@ -90,7 +92,16 @@ const selectionSizeText = document.getElementById('selectionSizeText');
 const clearSelectionBtn = document.getElementById('clearSelectionBtn');
 const downloadSelectedBtn = document.getElementById('downloadSelectedBtn');
 const heroUploadBtn = document.getElementById('heroUploadBtn');
-const fabUploadBtn = document.getElementById('fabUploadBtn');
+const ptrIndicator = document.getElementById('ptrIndicator');
+const ptrText = document.getElementById('ptrText');
+const mobileDockNormal = document.getElementById('mobileDockNormal');
+const mobileDockSelection = document.getElementById('mobileDockSelection');
+const mobileRefreshBtn = document.getElementById('mobileRefreshBtn');
+const mobileUploadBtn = document.getElementById('mobileUploadBtn');
+const mobileSelectionCount = document.getElementById('mobileSelectionCount');
+const mobileSelectionSize = document.getElementById('mobileSelectionSize');
+const mobileClearSelectionBtn = document.getElementById('mobileClearSelectionBtn');
+const mobileDownloadBtn = document.getElementById('mobileDownloadBtn');
 
 const authModal = document.getElementById('authModal');
 const googleSignInWrap = document.getElementById('googleSignInWrap');
@@ -114,8 +125,11 @@ const lightboxMediaWrap = document.getElementById('lightboxMediaWrap');
 const lightboxNote = document.getElementById('lightboxNote');
 const lightboxDownloadLink = document.getElementById('lightboxDownloadLink');
 const lightboxDeleteBtn = document.getElementById('lightboxDeleteBtn');
+const lightboxStage = document.getElementById('lightboxStage');
 const lightboxPrevBtn = document.getElementById('lightboxPrevBtn');
 const lightboxNextBtn = document.getElementById('lightboxNextBtn');
+const lightboxMobilePrevBtn = document.getElementById('lightboxMobilePrevBtn');
+const lightboxMobileNextBtn = document.getElementById('lightboxMobileNextBtn');
 
 const keyModal = document.getElementById('keyModal');
 const keyForm = document.getElementById('keyForm');
@@ -282,10 +296,18 @@ function renderStats() {
   const total = allItems.length;
   const photos = allItems.filter((i) => !i.isVideo).length;
   const videos = allItems.filter((i) => i.isVideo).length;
+  const updatedLabel = lastLoadedAtMs
+    ? formatKstTime(new Date(lastLoadedAtMs).toISOString())
+    : '';
   statsRow.innerHTML = `
     <span class="stat-chip">전체 <strong>${total}</strong>개</span>
     <span class="stat-chip">사진 <strong>${photos}</strong>장</span>
     <span class="stat-chip">동영상 <strong>${videos}</strong>개</span>
+    ${
+      updatedLabel
+        ? `<span class="stat-chip">갱신 <strong>${escapeHtml(updatedLabel)}</strong></span>`
+        : ''
+    }
   `;
 }
 
@@ -321,16 +343,22 @@ function updateSelectionUI() {
   const selectedItems = allItems.filter((item) => selectedIds.has(item.id));
   const selectedCount = selectedItems.length;
   selectionBar.hidden = selectedCount === 0;
+  mobileDockNormal.hidden = selectedCount > 0;
+  mobileDockSelection.hidden = selectedCount === 0;
 
   if (selectedCount > 0) {
     const totalBytes = selectedItems.reduce(
       (sum, item) => sum + Number(item.size || 0),
       0
     );
+    const sizeText = totalBytes > 0 ? `(${formatFileSize(totalBytes)})` : '';
     selectionCountText.textContent = `${selectedCount}개 선택됨`;
-    selectionSizeText.textContent =
-      totalBytes > 0 ? `(${formatFileSize(totalBytes)})` : '';
+    selectionSizeText.textContent = sizeText;
     downloadSelectedBtn.textContent = `선택 다운로드 (${selectedCount})`;
+
+    mobileSelectionCount.textContent = `${selectedCount}개 선택`;
+    mobileSelectionSize.textContent = totalBytes > 0 ? formatFileSize(totalBytes) : '';
+    mobileDownloadBtn.textContent = `다운로드 (${selectedCount})`;
   }
 
   for (const group of currentGroups) {
@@ -501,18 +529,20 @@ function renderGallery() {
             />
             ${
               item.isVideo
-                ? `<span class="video-badge">▶ 동영상${
-                    durationText ? ` ${escapeHtml(durationText)}` : ''
+                ? `<span class="video-badge">${
+                    durationText ? `▶ ${escapeHtml(durationText)}` : '▶ 영상'
                   }</span>`
                 : ''
             }
             <span class="downloaded-badge" data-downloaded-badge="${escapeHtml(
               item.id
-            )}"${isDownloaded ? '' : ' hidden'}>✓ 다운로드 완료</span>
+            )}"${
+        isDownloaded ? '' : ' hidden'
+      }><span class="downloaded-label-full">✓ 다운로드 완료</span><span class="downloaded-label-short">✓ 저장됨</span></span>
           </button>
           <div class="media-meta">
             <span class="uploader-wrap">
-              ${isMine ? '<span class="mine-pill">내 사진</span>' : ''}
+              ${isMine ? '<span class="mine-pill">나</span>' : ''}
               <span class="uploader-name">${escapeHtml(item.uploaderName || '가족')}</span>
             </span>
             <span class="upload-time">${escapeHtml(formatKstTime(item.createdTime))}</span>
@@ -629,6 +659,9 @@ function openLightbox(index) {
 
   lightboxPrevBtn.disabled = index <= 0;
   lightboxNextBtn.disabled = index >= visibleFlatItems.length - 1;
+  lightboxMobilePrevBtn.disabled = index <= 0;
+  lightboxMobileNextBtn.disabled = index >= visibleFlatItems.length - 1;
+  lightboxStage.classList.toggle('is-video', Boolean(item.isVideo));
 
   openModal(lightboxModal);
 }
@@ -964,36 +997,140 @@ async function processUploadQueue() {
   }
 }
 
-async function loadGallery() {
+function setRefreshSpinning(spinning) {
+  refreshBtn.classList.toggle('is-spinning', spinning);
+  mobileRefreshBtn.classList.toggle('is-spinning', spinning);
+  refreshBtn.disabled = spinning;
+  mobileRefreshBtn.disabled = spinning;
+}
+
+async function loadGallery({ silent = false, showDiffToast = false } = {}) {
+  if (isRefreshing) return;
+  isRefreshing = true;
+  if (!silent) {
+    setRefreshSpinning(true);
+  }
+
+  const prevIds = new Set(allItems.map((item) => item.id));
+  const hadItemsBefore = lastLoadedAtMs > 0;
+
   try {
     const res = await fetchGallery(config, {
       accessKey,
       isDemo: isDemoMode,
     });
     allItems = res.items || [];
+    lastLoadedAtMs = Date.now();
     renderGallery();
-  } catch (err) {
-    if (err.code === 'INVALID_KEY') {
-      openModal(keyModal);
+
+    if (showDiffToast && hadItemsBefore) {
+      const addedCount = allItems.filter((item) => !prevIds.has(item.id)).length;
+      if (addedCount > 0) {
+        showToast(`새 사진·영상 ${addedCount}개가 추가되었습니다!`, 'success');
+      } else {
+        showToast('최신 상태입니다.');
+      }
     }
-    galleryContainer.innerHTML = `
-      <div class="state-box">
-        <h3>앨범을 불러오지 못했습니다</h3>
-        <p>${escapeHtml(err.message || '네트워크 상태를 확인해 주세요.')}</p>
-        <button id="retryLoadBtn" type="button" class="btn btn-secondary btn-sm">다시 불러오기</button>
-      </div>
-    `;
-    document.getElementById('retryLoadBtn')?.addEventListener('click', loadGallery);
+  } catch (err) {
+    if (!silent) {
+      if (err.code === 'INVALID_KEY') {
+        openModal(keyModal);
+      }
+      if (allItems.length === 0) {
+        galleryContainer.innerHTML = `
+          <div class="state-box">
+            <h3>앨범을 불러오지 못했습니다</h3>
+            <p>${escapeHtml(err.message || '네트워크 상태를 확인해 주세요.')}</p>
+            <button id="retryLoadBtn" type="button" class="btn btn-secondary btn-sm">다시 불러오기</button>
+          </div>
+        `;
+        document.getElementById('retryLoadBtn')?.addEventListener('click', () => {
+          loadGallery();
+        });
+      } else {
+        showToast(err.message || '새로고침하지 못했습니다.', 'error');
+      }
+    }
+  } finally {
+    isRefreshing = false;
+    setRefreshSpinning(false);
   }
+}
+
+function handleManualRefresh() {
+  loadGallery({ silent: false, showDiffToast: true });
+}
+
+function setupPullToRefresh() {
+  let startY = 0;
+  let pulling = false;
+  let pullDistance = 0;
+  const TRIGGER_PX = 68;
+
+  const isAnyModalOpen = () =>
+    !authModal.hidden ||
+    !uploadModal.hidden ||
+    !lightboxModal.hidden ||
+    !downloadModal.hidden ||
+    !keyModal.hidden;
+
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      if (window.scrollY > 2 || isRefreshing || isAnyModalOpen()) {
+        pulling = false;
+        return;
+      }
+      startY = e.touches[0]?.clientY || 0;
+      pulling = startY > 0;
+      pullDistance = 0;
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!pulling) return;
+      const currentY = e.touches[0]?.clientY || 0;
+      const delta = currentY - startY;
+      if (delta <= 0 || window.scrollY > 2) {
+        pullDistance = 0;
+        ptrIndicator.style.height = '0px';
+        ptrIndicator.classList.remove('ready');
+        return;
+      }
+      pullDistance = Math.min(96, delta * 0.55);
+      ptrIndicator.style.height = `${Math.round(pullDistance)}px`;
+      if (pullDistance >= TRIGGER_PX * 0.75) {
+        ptrIndicator.classList.add('ready');
+        ptrText.textContent = '↻ 놓으면 새 사진 불러오기';
+      } else {
+        ptrIndicator.classList.remove('ready');
+        ptrText.textContent = '↓ 아래로 당겨서 새로고침';
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('touchend', () => {
+    if (!pulling) return;
+    const shouldRefresh = ptrIndicator.classList.contains('ready');
+    pulling = false;
+    pullDistance = 0;
+    ptrIndicator.style.height = '0px';
+    ptrIndicator.classList.remove('ready');
+    if (shouldRefresh) {
+      handleManualRefresh();
+    }
+  });
 }
 
 function setupEventListeners() {
   heroUploadBtn.addEventListener('click', handleUploadTrigger);
-  fabUploadBtn.addEventListener('click', handleUploadTrigger);
-  refreshBtn.addEventListener('click', () => {
-    loadGallery();
-    showToast('새로고침했습니다.');
-  });
+  mobileUploadBtn.addEventListener('click', handleUploadTrigger);
+  refreshBtn.addEventListener('click', handleManualRefresh);
+  mobileRefreshBtn.addEventListener('click', handleManualRefresh);
 
   selectAllCheckbox.addEventListener('change', () => {
     const visibleIds = visibleFlatItems.map((item) => item.id);
@@ -1013,7 +1150,13 @@ function setupEventListeners() {
     syncCardSelectionDom();
   });
 
+  mobileClearSelectionBtn.addEventListener('click', () => {
+    selectedIds = new Set();
+    syncCardSelectionDom();
+  });
+
   downloadSelectedBtn.addEventListener('click', downloadSelectedItems);
+  mobileDownloadBtn.addEventListener('click', downloadSelectedItems);
 
   stopDownloadBtn.addEventListener('click', () => {
     isDownloadingBatch = false;
@@ -1079,6 +1222,25 @@ function setupEventListeners() {
   // Lightbox navigation & swipe
   lightboxPrevBtn.addEventListener('click', () => openLightbox(lightboxIndex - 1));
   lightboxNextBtn.addEventListener('click', () => openLightbox(lightboxIndex + 1));
+  lightboxMobilePrevBtn.addEventListener('click', () =>
+    openLightbox(lightboxIndex - 1)
+  );
+  lightboxMobileNextBtn.addEventListener('click', () =>
+    openLightbox(lightboxIndex + 1)
+  );
+
+  setupPullToRefresh();
+
+  document.addEventListener('visibilitychange', () => {
+    if (
+      document.visibilityState === 'visible' &&
+      !isUploading &&
+      !isDownloadingBatch &&
+      Date.now() - lastLoadedAtMs > 20_000
+    ) {
+      loadGallery({ silent: true });
+    }
+  });
 
   let touchStartX = 0;
   lightboxMediaWrap.addEventListener('touchstart', (e) => {

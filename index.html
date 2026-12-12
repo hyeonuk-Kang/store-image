@@ -2,7 +2,10 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>사랑하는 할머니 팔순잔치 앨범</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,11 +13,15 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Pretendard:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles/main.css?v=20261212-3" />
+    <link rel="stylesheet" href="./styles/main.css?v=20261212-4" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="./config.js"></script>
   </head>
   <body>
+    <div id="ptrIndicator" class="ptr-indicator" aria-hidden="true">
+      <span id="ptrText">↓ 아래로 당겨서 새로고침</span>
+    </div>
+
     <div id="demoBanner" class="demo-banner" hidden>
       <span class="demo-badge">미리보기 데모 모드</span>
       <span
@@ -43,9 +50,9 @@
           <div id="statsRow" class="stats-row">
             <span class="stat-chip">불러오는 중...</span>
           </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <a href="./qr.html" class="btn btn-secondary btn-sm">QR 안내문 만들기</a>
-            <button id="heroUploadBtn" type="button" class="btn btn-primary">
+          <div class="hero-buttons">
+            <a href="./qr.html" class="btn btn-secondary btn-sm">QR 안내문</a>
+            <button id="heroUploadBtn" type="button" class="btn btn-primary hero-upload-desktop">
               + 사진·영상 올리기
             </button>
           </div>
@@ -85,11 +92,12 @@
             class="btn btn-secondary btn-sm"
             aria-label="새로고침"
           >
-            새로고침
+            <span id="refreshBtnIcon" class="refresh-icon" aria-hidden="true">↻</span>
+            <span>새로고침</span>
           </button>
         </div>
       </div>
-      <div id="selectionBar" class="container selection-bar" hidden>
+      <div id="selectionBar" class="selection-bar" hidden>
         <div class="selection-summary">
           <strong id="selectionCountText">0개 선택됨</strong>
           <span id="selectionSizeText" class="selection-size"></span>
@@ -114,9 +122,31 @@
       </div>
     </main>
 
-    <button id="fabUploadBtn" type="button" class="btn btn-primary fab-upload">
-      + 올리기
-    </button>
+    <div id="mobileDock" class="mobile-dock" role="region" aria-label="모바일 빠른 작업">
+      <div id="mobileDockNormal" class="mobile-dock-inner">
+        <button id="mobileRefreshBtn" type="button" class="btn btn-secondary mobile-dock-refresh">
+          <span id="mobileRefreshIcon" class="refresh-icon" aria-hidden="true">↻</span>
+          <span>새로고침</span>
+        </button>
+        <button id="mobileUploadBtn" type="button" class="btn btn-primary mobile-dock-upload">
+          + 사진·영상 올리기
+        </button>
+      </div>
+      <div id="mobileDockSelection" class="mobile-dock-inner mobile-dock-selection" hidden>
+        <div class="mobile-dock-summary">
+          <strong id="mobileSelectionCount">0개 선택</strong>
+          <span id="mobileSelectionSize" class="mobile-dock-size"></span>
+        </div>
+        <div class="mobile-dock-actions">
+          <button id="mobileClearSelectionBtn" type="button" class="btn btn-secondary btn-sm">
+            해제
+          </button>
+          <button id="mobileDownloadBtn" type="button" class="btn btn-primary btn-sm">
+            다운로드
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- 로그인 모달 -->
     <div id="authModal" class="modal-backdrop" hidden>
@@ -166,7 +196,7 @@
         <div id="dropzone" class="dropzone" tabindex="0" role="button">
           <div style="font-size: 2rem">📷 🎥</div>
           <p>여기를 눌러 사진·동영상을 선택하세요</p>
-          <small>또는 파일을 이 영역으로 끌어다 놓으세요</small>
+          <small>여러 장을 한 번에 고를 수 있어요 (PC에서는 끌어다 놓기 가능)</small>
           <input
             id="fileInput"
             type="file"
@@ -223,6 +253,24 @@
         <div class="lightbox-bottom">
           <div id="lightboxNote" class="lightbox-note"></div>
           <div class="lightbox-actions">
+            <div class="lightbox-mobile-nav">
+              <button
+                id="lightboxMobilePrevBtn"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                aria-label="이전 항목"
+              >
+                ‹ 이전
+              </button>
+              <button
+                id="lightboxMobileNextBtn"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                aria-label="다음 항목"
+              >
+                다음 ›
+              </button>
+            </div>
             <a
               id="lightboxDownloadLink"
               href="#"
@@ -305,6 +353,6 @@
 
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=20261212-3"></script>
+    <script type="module" src="./src/app.js?v=20261212-4"></script>
   </body>
 </html>

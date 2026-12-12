@@ -2,7 +2,10 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>팔순잔치 QR 안내문 만들기</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,29 +13,31 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Pretendard:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles/main.css" />
+    <link rel="stylesheet" href="./styles/main.css?v=20261212-4" />
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="./config.js"></script>
     <style>
       .qr-layout {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 24px;
-        padding: 28px 0 60px;
+        padding-top: 24px;
+        padding-bottom: 60px;
       }
 
       @media (min-width: 860px) {
         .qr-layout {
-          grid-template-columns: 380px 1fr;
+          grid-template-columns: 380px minmax(0, 1fr);
           align-items: start;
         }
       }
 
       .panel-card {
+        min-width: 0;
         background: var(--bg-card);
         border: 1px solid var(--border-soft);
         border-radius: var(--radius-lg);
-        padding: 22px;
+        padding: 20px;
         box-shadow: var(--shadow-sm);
       }
 
@@ -48,10 +53,11 @@
       }
 
       .poster-sheet {
+        min-width: 0;
         background: #fffdf8;
         border: 2px solid #d9b88a;
         border-radius: 24px;
-        padding: 36px 28px;
+        padding: 20px 14px;
         text-align: center;
         box-shadow: var(--shadow-md);
         position: relative;
@@ -60,7 +66,16 @@
       .poster-inner-border {
         border: 1px solid #ead4b4;
         border-radius: 18px;
-        padding: 28px 20px;
+        padding: 20px 14px;
+      }
+
+      @media (min-width: 480px) {
+        .poster-sheet {
+          padding: 36px 28px;
+        }
+        .poster-inner-border {
+          padding: 28px 20px;
+        }
       }
 
       .poster-tag {
@@ -91,8 +106,9 @@
         display: inline-flex;
         flex-direction: column;
         align-items: center;
+        max-width: 100%;
         background: #fff;
-        padding: 18px;
+        padding: 12px;
         border-radius: 18px;
         border: 1px solid var(--border-soft);
         box-shadow: var(--shadow-sm);
@@ -100,8 +116,18 @@
 
       #qrCanvas {
         display: block;
-        width: 240px;
-        height: 240px;
+        width: min(220px, 100%);
+        height: auto;
+      }
+
+      @media (min-width: 480px) {
+        .qr-box {
+          padding: 18px;
+        }
+        #qrCanvas {
+          width: 240px;
+          height: 240px;
+        }
       }
 
       .poster-guide {
