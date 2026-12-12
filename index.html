@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>사랑하는 할머니 팔순잔치 앨범</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Pretendard:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles/main.css" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="./config.js"></script>
+  </head>
+  <body>
+    <div id="demoBanner" class="demo-banner" hidden>
+      <span class="demo-badge">미리보기 데모 모드</span>
+      <span
+        >현재 Google Drive 연동 전 미리보기 모드입니다. 모의 구글 로그인·업로드·본인 삭제를 바로 체험할 수 있습니다.</span
+      >
+    </div>
+
+    <header class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <div id="eventDateBadge" class="hero-date">2026년 12월 12일</div>
+            <h1 id="eventTitle" class="hero-title">사랑하는 할머니 팔순잔치 앨범</h1>
+            <p id="eventSubtitle" class="hero-subtitle">
+              소중한 순간의 사진과 영상을 함께 나누어 주세요
+            </p>
+          </div>
+          <div id="authArea" class="auth-bar">
+            <button id="openLoginBtn" type="button" class="btn btn-secondary btn-sm">
+              구글 로그인
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <div id="statsRow" class="stats-row">
+            <span class="stat-chip">불러오는 중...</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <a href="./qr.html" class="btn btn-secondary btn-sm">QR 안내문 만들기</a>
+            <button id="heroUploadBtn" type="button" class="btn btn-primary">
+              + 사진·영상 올리기
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar-wrap">
+      <div class="container toolbar">
+        <div id="filterTabs" class="filter-tabs" role="tablist" aria-label="미디어 필터">
+          <button type="button" class="tab-btn active" data-filter="all">전체</button>
+          <button type="button" class="tab-btn" data-filter="photo">사진</button>
+          <button type="button" class="tab-btn" data-filter="video">동영상</button>
+          <button type="button" class="tab-btn" data-filter="mine">내가 올린 항목</button>
+        </div>
+        <div class="toolbar-controls">
+          <label class="sr-only" for="sortSelect">정렬 순서</label>
+          <select id="sortSelect" class="sort-select">
+            <option value="desc">최신순</option>
+            <option value="asc">오래된순</option>
+          </select>
+          <button
+            id="refreshBtn"
+            type="button"
+            class="btn btn-secondary btn-sm"
+            aria-label="새로고침"
+          >
+            새로고침
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="container gallery-main">
+      <div id="galleryContainer">
+        <div class="state-box">
+          <h3>사진과 영상을 불러오는 중입니다</h3>
+          <p>잠시만 기다려 주세요.</p>
+        </div>
+      </div>
+    </main>
+
+    <button id="fabUploadBtn" type="button" class="btn btn-primary fab-upload">
+      + 올리기
+    </button>
+
+    <!-- 로그인 모달 -->
+    <div id="authModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+        <div class="modal-header">
+          <h2 id="authModalTitle" class="modal-title">구글 아이디로 로그인</h2>
+          <button type="button" class="modal-close" data-close-modal="authModal" aria-label="닫기">
+            ×
+          </button>
+        </div>
+        <p class="modal-desc">
+          사진과 영상을 보시는 것은 로그인 없이도 가능합니다.
+          <strong>사진·영상 올리기</strong>와 <strong>내가 올린 항목만 삭제하기</strong>를 위해
+          구글 아이디로 본인을 확인해요.
+        </p>
+
+        <div id="googleSignInWrap">
+          <div id="gisButtonContainer" class="gis-btn-wrap"></div>
+          <p id="gisFallbackNotice" class="modal-desc" style="text-align: center" hidden>
+            Google 로그인 버튼을 불러오는 중입니다. 잠시 후 다시 시도하거나
+            <code>config.js</code>의 <code>googleClientId</code> 설정을 확인해 주세요.
+          </p>
+        </div>
+
+        <div id="demoSignInWrap" hidden>
+          <p class="modal-desc" style="margin-bottom: 10px">
+            <strong>체험할 가족 계정을 선택하세요:</strong>
+          </p>
+          <div id="demoAccountsList" class="demo-accounts-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 업로드 모달 -->
+    <div id="uploadModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+        <div class="modal-header">
+          <h2 id="uploadModalTitle" class="modal-title">사진·영상 올리기</h2>
+          <button type="button" class="modal-close" data-close-modal="uploadModal" aria-label="닫기">
+            ×
+          </button>
+        </div>
+        <p id="uploadLimitsDesc" class="modal-desc">
+          여러 장을 한꺼번에 선택해 올릴 수 있습니다.
+        </p>
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button">
+          <div style="font-size: 2rem">📷 🎥</div>
+          <p>여기를 눌러 사진·동영상을 선택하세요</p>
+          <small>또는 파일을 이 영역으로 끌어다 놓으세요</small>
+          <input
+            id="fileInput"
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            hidden
+          />
+        </div>
+
+        <div id="uploadQueue" class="upload-queue"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-close-modal="uploadModal">
+            닫기
+          </button>
+          <button id="startUploadBtn" type="button" class="btn btn-primary btn-sm" disabled>
+            업로드 시작
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 라이트박스 뷰어 모달 -->
+    <div id="lightboxModal" class="modal-backdrop lightbox-backdrop" hidden>
+      <div class="lightbox-card" role="dialog" aria-modal="true" aria-labelledby="lightboxUploader">
+        <div class="lightbox-top">
+          <div class="lightbox-info">
+            <div id="lightboxUploader" class="lightbox-uploader"></div>
+            <div id="lightboxDate" class="lightbox-date"></div>
+          </div>
+          <button
+            type="button"
+            class="modal-close"
+            data-close-modal="lightboxModal"
+            aria-label="닫기"
+          >
+            ×
+          </button>
+        </div>
+
+        <div id="lightboxStage" class="lightbox-stage">
+          <button id="lightboxPrevBtn" type="button" class="nav-arrow prev" aria-label="이전">
+            ‹
+          </button>
+          <div id="lightboxMediaWrap" style="width: 100%; display: flex; justify-content: center"></div>
+          <button id="lightboxNextBtn" type="button" class="nav-arrow next" aria-label="다음">
+            ›
+          </button>
+        </div>
+
+        <div class="lightbox-bottom">
+          <div id="lightboxNote" class="lightbox-note"></div>
+          <div class="lightbox-actions">
+            <a
+              id="lightboxDownloadLink"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary btn-sm"
+            >
+              원본 다운로드
+            </a>
+            <button id="lightboxDeleteBtn" type="button" class="btn btn-danger btn-sm" hidden>
+              삭제하기
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 초대 키 입력 모달 -->
+    <div id="keyModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+        <div class="modal-header">
+          <h2 id="keyModalTitle" class="modal-title">초대 코드 입력</h2>
+          <button type="button" class="modal-close" data-close-modal="keyModal" aria-label="닫기">
+            ×
+          </button>
+        </div>
+        <p class="modal-desc">
+          행사 앨범 접근을 위해 안내받으신 초대 코드를 입력해 주세요.
+        </p>
+        <form id="keyForm">
+          <input
+            id="accessKeyInput"
+            type="text"
+            class="text-input"
+            placeholder="예: party2026"
+            required
+          />
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary btn-sm">확인</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

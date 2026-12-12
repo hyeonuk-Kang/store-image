@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>팔순잔치 QR 안내문 만들기</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Pretendard:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles/main.css" />
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="./config.js"></script>
+    <style>
+      .qr-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 28px 0 60px;
+      }
+
+      @media (min-width: 860px) {
+        .qr-layout {
+          grid-template-columns: 380px 1fr;
+          align-items: start;
+        }
+      }
+
+      .panel-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-lg);
+        padding: 22px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .form-group {
+        margin-bottom: 14px;
+      }
+
+      .form-group label {
+        display: block;
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+      }
+
+      .poster-sheet {
+        background: #fffdf8;
+        border: 2px solid #d9b88a;
+        border-radius: 24px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: var(--shadow-md);
+        position: relative;
+      }
+
+      .poster-inner-border {
+        border: 1px solid #ead4b4;
+        border-radius: 18px;
+        padding: 28px 20px;
+      }
+
+      .poster-tag {
+        display: inline-block;
+        background: var(--accent-gold-soft);
+        color: var(--accent-gold-dark);
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 5px 14px;
+        border-radius: 999px;
+        margin-bottom: 12px;
+      }
+
+      .poster-title {
+        font-family: var(--font-serif);
+        font-size: clamp(1.5rem, 3vw, 2.1rem);
+        margin: 0 0 8px;
+        color: var(--text-main);
+      }
+
+      .poster-subtitle {
+        color: var(--text-muted);
+        margin: 0 0 22px;
+        font-size: 1rem;
+      }
+
+      .qr-box {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        background: #fff;
+        padding: 18px;
+        border-radius: 18px;
+        border: 1px solid var(--border-soft);
+        box-shadow: var(--shadow-sm);
+      }
+
+      #qrCanvas {
+        display: block;
+        width: 240px;
+        height: 240px;
+      }
+
+      .poster-guide {
+        margin: 22px auto 0;
+        max-width: 420px;
+        text-align: left;
+        background: var(--bg-page);
+        border-radius: 14px;
+        padding: 16px 18px;
+        font-size: 0.94rem;
+        color: var(--text-main);
+      }
+
+      .poster-guide ol {
+        margin: 8px 0 0;
+        padding-left: 20px;
+      }
+
+      .poster-guide li + li {
+        margin-top: 4px;
+      }
+
+      .poster-url {
+        margin-top: 14px;
+        font-size: 0.8rem;
+        color: var(--text-soft);
+        word-break: break-all;
+      }
+
+      @media print {
+        body {
+          background: #fff;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .qr-layout {
+          display: block;
+          padding: 0;
+        }
+        .poster-sheet {
+          box-shadow: none;
+          border-width: 2px;
+          page-break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero no-print">
+      <div class="container hero-top">
+        <div>
+          <div class="hero-date">행사장 비치용 안내문</div>
+          <h1 class="hero-title">QR 코드 안내문 생성기</h1>
+          <p class="hero-subtitle">
+            배포된 앨범 주소를 입력하면 테이블 비치·인쇄용 QR 안내문을 바로 만들 수 있습니다.
+          </p>
+        </div>
+        <div>
+          <a href="./index.html" class="btn btn-secondary btn-sm">← 앨범으로 돌아가기</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container qr-layout">
+      <section class="panel-card no-print">
+        <h2 style="font-family: var(--font-serif); margin: 0 0 14px; font-size: 1.2rem">
+          안내문 설정
+        </h2>
+        <div class="form-group">
+          <label for="albumUrlInput">앨범 웹 주소 (URL)</label>
+          <input id="albumUrlInput" type="url" class="text-input" />
+        </div>
+        <div class="form-group">
+          <label for="inviteKeyInput">초대 키 (선택, ?key=)</label>
+          <input id="inviteKeyInput" type="text" class="text-input" placeholder="예: party2026" />
+        </div>
+        <div class="form-group">
+          <label for="posterTitleInput">제목</label>
+          <input id="posterTitleInput" type="text" class="text-input" />
+        </div>
+        <div class="form-group">
+          <label for="posterDateInput">날짜 / 안내 태그</label>
+          <input id="posterDateInput" type="text" class="text-input" />
+        </div>
+        <div class="form-group">
+          <label for="posterSubInput">부제 문구</label>
+          <input id="posterSubInput" type="text" class="text-input" />
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px">
+          <button id="downloadQrBtn" type="button" class="btn btn-secondary btn-sm">
+            QR 이미지 저장
+          </button>
+          <button id="printBtn" type="button" class="btn btn-primary btn-sm">
+            안내문 인쇄하기
+          </button>
+        </div>
+      </section>
+
+      <section class="poster-sheet" aria-label="QR 안내문 미리보기">
+        <div class="poster-inner-border">
+          <div id="posterDatePreview" class="poster-tag"></div>
+          <h2 id="posterTitlePreview" class="poster-title"></h2>
+          <p id="posterSubPreview" class="poster-subtitle"></p>
+
+          <div class="qr-box">
+            <canvas id="qrCanvas" width="480" height="480"></canvas>
+            <div id="qrFallbackMsg" style="font-size: 0.84rem; color: #c45546" hidden>
+              QR 라이브러리 로드에 실패했습니다. 아래 링크를 확인해 주세요.
+            </div>
+          </div>
+
+          <div class="poster-guide">
+            <strong>이용 방법</strong>
+            <ol>
+              <li>스마트폰 카메라로 위 QR 코드를 비춰 열어 주세요.</li>
+              <li>가족들이 올린 사진과 영상을 바로 감상할 수 있습니다.</li>
+              <li>사진·영상을 올리실 때는 구글 로그인 후 업로드해 주세요. (내가 올린 항목만 삭제 가능)</li>
+            </ol>
+          </div>
+
+          <div id="posterUrlPreview" class="poster-url"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const cfg = window.ALBUM_CONFIG || {};
+      const defaultUrl =
+        window.location.protocol === 'file:'
+          ? new URL('./index.html', window.location.href).href
+          : new URL('./', window.location.href).href;
+
+      const albumUrlInput = document.getElementById('albumUrlInput');
+      const inviteKeyInput = document.getElementById('inviteKeyInput');
+      const posterTitleInput = document.getElementById('posterTitleInput');
+      const posterDateInput = document.getElementById('posterDateInput');
+      const posterSubInput = document.getElementById('posterSubInput');
+
+      const posterDatePreview = document.getElementById('posterDatePreview');
+      const posterTitlePreview = document.getElementById('posterTitlePreview');
+      const posterSubPreview = document.getElementById('posterSubPreview');
+      const posterUrlPreview = document.getElementById('posterUrlPreview');
+      const qrCanvas = document.getElementById('qrCanvas');
+      const qrFallbackMsg = document.getElementById('qrFallbackMsg');
+
+      albumUrlInput.value = defaultUrl;
+      posterTitleInput.value = cfg.eventTitle || '사랑하는 할머니 팔순잔치 앨범';
+      posterDateInput.value = cfg.eventDateLabel || '2026년 12월 12일';
+      posterSubInput.value =
+        cfg.eventSubtitle || '오늘 함께한 소중한 사진과 영상을 모아주세요';
+
+      function buildTargetUrl() {
+        const raw = albumUrlInput.value.trim() || defaultUrl;
+        try {
+          const u = new URL(raw);
+          const key = inviteKeyInput.value.trim();
+          if (key) {
+            u.searchParams.set('key', key);
+          }
+          return u.toString();
+        } catch {
+          return raw;
+        }
+      }
+
+      function renderPoster() {
+        const targetUrl = buildTargetUrl();
+        posterDatePreview.textContent = posterDateInput.value.trim();
+        posterTitlePreview.textContent = posterTitleInput.value.trim();
+        posterSubPreview.textContent = posterSubInput.value.trim();
+        posterUrlPreview.textContent = targetUrl;
+
+        if (typeof window.qrcode === 'function') {
+          try {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(targetUrl);
+            qr.make();
+
+            const moduleCount = qr.getModuleCount();
+            const quietZone = 4;
+            const totalModules = moduleCount + quietZone * 2;
+            const canvasSize = qrCanvas.width;
+            const ctx = qrCanvas.getContext('2d');
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvasSize, canvasSize);
+
+            const cellSize = canvasSize / totalModules;
+            ctx.fillStyle = '#2A211B';
+            for (let row = 0; row < moduleCount; row += 1) {
+              for (let col = 0; col < moduleCount; col += 1) {
+                if (qr.isDark(row, col)) {
+                  const x = Math.floor((col + quietZone) * cellSize);
+                  const y = Math.floor((row + quietZone) * cellSize);
+                  const nextX = Math.floor((col + quietZone + 1) * cellSize);
+                  const nextY = Math.floor((row + quietZone + 1) * cellSize);
+                  ctx.fillRect(x, y, Math.max(1, nextX - x), Math.max(1, nextY - y));
+                }
+              }
+            }
+            qrFallbackMsg.hidden = true;
+            return;
+          } catch {
+            // fallback below
+          }
+        }
+
+        const ctx = qrCanvas.getContext('2d');
+        const canvasSize = qrCanvas.width;
+        ctx.fillStyle = '#F3ECE1';
+        ctx.fillRect(0, 0, canvasSize, canvasSize);
+        ctx.fillStyle = '#2A211B';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('QR 코드 생성 대기 중', canvasSize / 2, canvasSize / 2 - 14);
+        ctx.font = '20px sans-serif';
+        ctx.fillText('인터넷 연결을 확인해 주세요', canvasSize / 2, canvasSize / 2 + 24);
+        qrFallbackMsg.hidden = false;
+      }
+
+      [
+        albumUrlInput,
+        inviteKeyInput,
+        posterTitleInput,
+        posterDateInput,
+        posterSubInput,
+      ].forEach((input) => input.addEventListener('input', renderPoster));
+
+      document.getElementById('printBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      document.getElementById('downloadQrBtn').addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = 'grandma-80th-qr.png';
+        link.href = qrCanvas.toDataURL('image/png');
+        link.click();
+      });
+
+      window.addEventListener('load', renderPoster);
+      renderPoster();
+    </script>
+  </body>
+</html>
