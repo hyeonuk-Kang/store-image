@@ -11,8 +11,12 @@ import {
   formatKstFullDateTime,
   formatKstHourSlot,
   formatKstTime,
+  getSelectionState,
   groupMediaByHour,
   inferMimeType,
+  pruneSelectedIds,
+  toggleSelectAll,
+  toggleSelectId,
   validateUploadFile,
 } from '../src/utils.js';
 
@@ -126,6 +130,36 @@ test('HTML 이스케이프, 크기/길이 포맷, Google Drive URL 생성', () =
   );
   assert.equal(
     driveDownloadUrl('abc123'),
-    'https://drive.google.com/uc?export=download&id=abc123'
+    'https://drive.google.com/uc?export=download&id=abc123&confirm=t'
   );
+});
+
+test('체크박스 선택, 전체 선택 토글, 선택 상태 요약 및 정리', () => {
+  let selected = new Set();
+  selected = toggleSelectId(selected, 'a');
+  selected = toggleSelectId(selected, 'b');
+  assert.deepEqual(Array.from(selected), ['a', 'b']);
+
+  selected = toggleSelectId(selected, 'a');
+  assert.deepEqual(Array.from(selected), ['b']);
+
+  const partial = getSelectionState(selected, ['a', 'b', 'c']);
+  assert.equal(partial.selectedVisibleCount, 1);
+  assert.equal(partial.totalVisibleCount, 3);
+  assert.equal(partial.allSelected, false);
+  assert.equal(partial.someSelected, true);
+
+  // 일부 선택 상태에서 전체 선택 호출 -> 모두 선택
+  selected = toggleSelectAll(selected, ['a', 'b', 'c']);
+  assert.deepEqual(Array.from(selected).sort(), ['a', 'b', 'c']);
+  const full = getSelectionState(selected, ['a', 'b', 'c']);
+  assert.equal(full.allSelected, true);
+
+  // 모두 선택 상태에서 전체 선택 호출 -> 표시된 항목 모두 해제
+  selected = toggleSelectAll(selected, ['a', 'b', 'c']);
+  assert.equal(selected.size, 0);
+
+  // 삭제된 항목 ID 정리
+  const pruned = pruneSelectedIds(new Set(['a', 'deleted-id']), [{ id: 'a' }]);
+  assert.deepEqual(Array.from(pruned), ['a']);
 });

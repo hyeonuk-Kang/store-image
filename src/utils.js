@@ -314,5 +314,73 @@ export function driveVideoPreviewUrl(fileId) {
 }
 
 export function driveDownloadUrl(fileId) {
-  return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+  return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}&confirm=t`;
+}
+
+/**
+ * 단일 항목 ID의 선택 상태를 토글한 새 Set을 반환한다.
+ */
+export function toggleSelectId(selectedSet, id) {
+  const next = new Set(selectedSet);
+  if (next.has(id)) {
+    next.delete(id);
+  } else if (id) {
+    next.add(id);
+  }
+  return next;
+}
+
+/**
+ * 표시된 ID 목록 전체가 선택되어 있으면 모두 해제하고, 아니면 모두 추가한 새 Set을 반환한다.
+ */
+export function toggleSelectAll(selectedSet, visibleIds = []) {
+  const next = new Set(selectedSet);
+  const validIds = visibleIds.filter(Boolean);
+  if (validIds.length === 0) return next;
+
+  const allSelected = validIds.every((id) => next.has(id));
+  if (allSelected) {
+    for (const id of validIds) {
+      next.delete(id);
+    }
+  } else {
+    for (const id of validIds) {
+      next.add(id);
+    }
+  }
+  return next;
+}
+
+/**
+ * 현재 표시된 항목 기준 선택 상태 요약을 계산한다.
+ */
+export function getSelectionState(selectedSet, visibleIds = []) {
+  const validIds = visibleIds.filter(Boolean);
+  const totalVisibleCount = validIds.length;
+  let selectedVisibleCount = 0;
+  for (const id of validIds) {
+    if (selectedSet.has(id)) {
+      selectedVisibleCount += 1;
+    }
+  }
+  return {
+    selectedVisibleCount,
+    totalVisibleCount,
+    allSelected: totalVisibleCount > 0 && selectedVisibleCount === totalVisibleCount,
+    someSelected: selectedVisibleCount > 0,
+  };
+}
+
+/**
+ * 더 이상 목록에 존재하지 않는 ID를 선택 집합에서 정리한다.
+ */
+export function pruneSelectedIds(selectedSet, items = []) {
+  const existingIds = new Set(items.map((item) => item?.id).filter(Boolean));
+  const next = new Set();
+  for (const id of selectedSet) {
+    if (existingIds.has(id)) {
+      next.add(id);
+    }
+  }
+  return next;
 }

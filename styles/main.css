@@ -343,6 +343,68 @@ select {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.select-all-label input,
+.section-select-label input,
+.card-checkbox {
+  accent-color: var(--accent-gold);
+  cursor: pointer;
+}
+
+.select-all-label input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+
+.selection-bar {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-gold-soft);
+  border: 1px solid #e2c295;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.selection-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.94rem;
+}
+
+.selection-size {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .sort-select {
@@ -397,6 +459,29 @@ select {
   border-radius: 999px;
 }
 
+.section-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 999px;
+  user-select: none;
+}
+
+.section-select-label:hover {
+  background: rgba(42, 33, 27, 0.05);
+}
+
+.section-select-label input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
 .media-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -434,6 +519,33 @@ select {
   box-shadow: var(--shadow-md);
 }
 
+.media-card.selected {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 2px rgba(182, 123, 52, 0.35), var(--shadow-md);
+}
+
+.card-select-wrap {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.card-checkbox {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+}
+
 .media-thumb-btn {
   position: relative;
   display: block;
@@ -468,16 +580,22 @@ select {
   border-radius: 999px;
 }
 
-.mine-badge {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  background: rgba(182, 123, 52, 0.92);
-  color: #fff;
+.mine-pill {
+  display: inline-block;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold-dark);
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 2px 6px;
   border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.uploader-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .card-delete-btn {
@@ -917,4 +1035,47 @@ select {
 
 .toast.success {
   background: var(--accent-green);
+}
+
+/* Batch Download List */
+.download-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+}
+
+.download-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+}
+
+.download-item-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.download-item-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.download-item-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.download-item-status {
+  color: var(--accent-green);
+  font-weight: 600;
 }

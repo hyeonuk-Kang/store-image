@@ -62,6 +62,10 @@
           <button type="button" class="tab-btn" data-filter="mine">내가 올린 항목</button>
         </div>
         <div class="toolbar-controls">
+          <label id="selectAllLabel" class="select-all-label" hidden>
+            <input id="selectAllCheckbox" type="checkbox" />
+            <span>전체 선택</span>
+          </label>
           <label class="sr-only" for="sortSelect">정렬 순서</label>
           <select id="sortSelect" class="sort-select">
             <option value="desc">최신순</option>
@@ -74,6 +78,20 @@
             aria-label="새로고침"
           >
             새로고침
+          </button>
+        </div>
+      </div>
+      <div id="selectionBar" class="container selection-bar" hidden>
+        <div class="selection-summary">
+          <strong id="selectionCountText">0개 선택됨</strong>
+          <span id="selectionSizeText" class="selection-size"></span>
+        </div>
+        <div class="selection-actions">
+          <button id="clearSelectionBtn" type="button" class="btn btn-ghost btn-sm">
+            선택 해제
+          </button>
+          <button id="downloadSelectedBtn" type="button" class="btn btn-primary btn-sm">
+            선택 다운로드
           </button>
         </div>
       </div>
@@ -207,6 +225,39 @@
               삭제하기
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 선택 다운로드 모달 -->
+    <div id="downloadModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="downloadModalTitle">
+        <div class="modal-header">
+          <h2 id="downloadModalTitle" class="modal-title">선택한 파일 다운로드</h2>
+          <button
+            type="button"
+            class="modal-close"
+            data-close-modal="downloadModal"
+            aria-label="닫기"
+          >
+            ×
+          </button>
+        </div>
+        <p id="downloadProgressText" class="modal-desc" style="margin-bottom: 10px">
+          다운로드를 준비하고 있습니다.
+        </p>
+        <div class="progress-track" style="margin-bottom: 10px">
+          <div id="downloadProgressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <p class="modal-desc" style="font-size: 0.84rem; margin-bottom: 14px">
+          브라우저에서 <strong>'여러 파일 다운로드 허용'</strong> 팝업이 뜨면 허용해 주세요.
+          iOS(아이폰)에서는 아래 목록에서 개별 다운로드를 눌러 저장할 수 있습니다.
+        </p>
+        <div id="downloadFileList" class="download-file-list"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-close-modal="downloadModal">
+            닫기
+          </button>
         </div>
       </div>
     </div>
