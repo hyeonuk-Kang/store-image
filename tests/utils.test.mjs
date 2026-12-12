@@ -12,9 +12,13 @@ import {
   formatKstHourSlot,
   formatKstTime,
   getSelectionState,
+  getUndownloadedIds,
   groupMediaByHour,
   inferMimeType,
+  loadDownloadedIds,
+  markDownloadedIds,
   pruneSelectedIds,
+  saveDownloadedIds,
   toggleSelectAll,
   toggleSelectId,
   validateUploadFile,
@@ -162,4 +166,28 @@ test('체크박스 선택, 전체 선택 토글, 선택 상태 요약 및 정리
   // 삭제된 항목 ID 정리
   const pruned = pruneSelectedIds(new Set(['a', 'deleted-id']), [{ id: 'a' }]);
   assert.deepEqual(Array.from(pruned), ['a']);
+});
+
+test('다운로드 완료 ID 저장, 복원, 손상 JSON 복구 및 미다운로드 필터링', () => {
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v),
+  };
+
+  let downloaded = markDownloadedIds(new Set(), ['id-1', 'id-2']);
+  assert.equal(saveDownloadedIds(mockStorage, downloaded), true);
+
+  const restored = loadDownloadedIds(mockStorage);
+  assert.deepEqual(Array.from(restored).sort(), ['id-1', 'id-2']);
+
+  const undownloaded = getUndownloadedIds(
+    [{ id: 'id-1' }, { id: 'id-2' }, { id: 'id-3' }],
+    restored
+  );
+  assert.deepEqual(undownloaded, ['id-3']);
+
+  // 손상된 JSON 방어
+  mockStorage.setItem('grandma_80th_album_downloaded_v1', '{invalid-json');
+  assert.equal(loadDownloadedIds(mockStorage).size, 0);
 });

@@ -8,8 +8,13 @@ import {
   restoreAuthState,
   saveAuthState,
   signInDemoAccount,
-} from './auth.js';
-import { deleteMedia, fetchGallery, fetchWhoAmI, uploadMedia } from './api.js';
+} from './auth.js?v=20261212-3';
+import {
+  deleteMedia,
+  fetchGallery,
+  fetchWhoAmI,
+  uploadMedia,
+} from './api.js?v=20261212-3';
 import {
   driveDownloadUrl,
   driveHighResUrl,
@@ -21,12 +26,16 @@ import {
   formatKstFullDateTime,
   formatKstTime,
   getSelectionState,
+  getUndownloadedIds,
   groupMediaByHour,
+  loadDownloadedIds,
+  markDownloadedIds,
   pruneSelectedIds,
+  saveDownloadedIds,
   toggleSelectAll,
   toggleSelectId,
   validateUploadFile,
-} from './utils.js';
+} from './utils.js?v=20261212-3';
 
 const config = {
   eventTitle: '사랑하는 할머니 팔순잔치 앨범',
@@ -57,6 +66,7 @@ let uploadQueue = [];
 let isUploading = false;
 let pendingPostLoginAction = null;
 let selectedIds = new Set();
+let downloadedIds = loadDownloadedIds(window.localStorage);
 let currentGroups = [];
 let isDownloadingBatch = false;
 
@@ -73,6 +83,7 @@ const sortSelect = document.getElementById('sortSelect');
 const refreshBtn = document.getElementById('refreshBtn');
 const selectAllLabel = document.getElementById('selectAllLabel');
 const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+const selectUndownloadedBtn = document.getElementById('selectUndownloadedBtn');
 const selectionBar = document.getElementById('selectionBar');
 const selectionCountText = document.getElementById('selectionCountText');
 const selectionSizeText = document.getElementById('selectionSizeText');
@@ -97,6 +108,7 @@ const startUploadBtn = document.getElementById('startUploadBtn');
 
 const lightboxModal = document.getElementById('lightboxModal');
 const lightboxUploader = document.getElementById('lightboxUploader');
+const lightboxDownloadedBadge = document.getElementById('lightboxDownloadedBadge');
 const lightboxDate = document.getElementById('lightboxDate');
 const lightboxMediaWrap = document.getElementById('lightboxMediaWrap');
 const lightboxNote = document.getElementById('lightboxNote');
@@ -112,6 +124,7 @@ const downloadModal = document.getElementById('downloadModal');
 const downloadProgressText = document.getElementById('downloadProgressText');
 const downloadProgressFill = document.getElementById('downloadProgressFill');
 const downloadFileList = document.getElementById('downloadFileList');
+const stopDownloadBtn = document.getElementById('stopDownloadBtn');
 const toastContainer = document.getElementById('toastContainer');
 
 function showToast(message, type = 'info') {
@@ -137,6 +150,7 @@ function closeModal(modalId) {
   }
   if (modalId === 'downloadModal') {
     isDownloadingBatch = false;
+    stopDownloadBtn.hidden = true;
   }
 }
 
@@ -295,6 +309,15 @@ function updateSelectionUI() {
   selectAllCheckbox.checked = state.allSelected;
   selectAllCheckbox.indeterminate = state.someSelected && !state.allSelected;
 
+  const undownloaded = getUndownloadedIds(visibleFlatItems, downloadedIds);
+  const hasAnyDownloaded =
+    visibleFlatItems.length > 0 && undownloaded.length < visibleFlatItems.length;
+  const showUndownloadedBtn = hasAnyDownloaded && undownloaded.length > 0;
+  selectUndownloadedBtn.hidden = !showUndownloadedBtn;
+  if (showUndownloadedBtn) {
+    selectUndownloadedBtn.textContent = `안 받은 항목만 선택 (${undownloaded.length})`;
+  }
+
   const selectedItems = allItems.filter((item) => selectedIds.has(item.id));
   const selectedCount = selectedItems.length;
   selectionBar.hidden = selectedCount === 0;
@@ -320,6 +343,33 @@ function updateSelectionUI() {
     slotCheckbox.checked = slotState.allSelected;
     slotCheckbox.indeterminate = slotState.someSelected && !slotState.allSelected;
   }
+}
+
+function markItemsDownloaded(ids) {
+  downloadedIds = markDownloadedIds(downloadedIds, ids);
+  saveDownloadedIds(window.localStorage, downloadedIds);
+
+  const idList = Array.isArray(ids) ? ids : [ids];
+  for (const id of idList) {
+    if (!id) continue;
+    const card = galleryContainer.querySelector(
+      `.media-card[data-item-id="${CSS.escape(id)}"]`
+    );
+    if (card) {
+      card.classList.add('downloaded');
+      const badge = card.querySelector('.downloaded-badge');
+      if (badge) badge.hidden = false;
+    }
+  }
+
+  if (!lightboxModal.hidden && lightboxIndex >= 0) {
+    const currentItem = visibleFlatItems[lightboxIndex];
+    if (currentItem && downloadedIds.has(currentItem.id)) {
+      lightboxDownloadedBadge.hidden = false;
+    }
+  }
+
+  updateSelectionUI();
 }
 
 function syncCardSelectionDom() {
@@ -416,12 +466,13 @@ function renderGallery() {
       );
       const deletable = canDeleteItem(item, auth);
       const isSelected = selectedIds.has(item.id);
+      const isDownloaded = downloadedIds.has(item.id);
       const durationText = formatDuration(item.durationMillis);
 
       html += `
-        <article class="media-card${isSelected ? ' selected' : ''}" data-item-id="${escapeHtml(
-        item.id
-      )}">
+        <article class="media-card${isSelected ? ' selected' : ''}${
+        isDownloaded ? ' downloaded' : ''
+      }" data-item-id="${escapeHtml(item.id)}">
           <label class="card-select-wrap" aria-label="${escapeHtml(
             item.name || '항목'
           )} 선택">
@@ -455,6 +506,9 @@ function renderGallery() {
                   }</span>`
                 : ''
             }
+            <span class="downloaded-badge" data-downloaded-badge="${escapeHtml(
+              item.id
+            )}"${isDownloaded ? '' : ' hidden'}>✓ 다운로드 완료</span>
           </button>
           <div class="media-meta">
             <span class="uploader-wrap">
@@ -564,6 +618,11 @@ function openLightbox(index) {
     lightboxDownloadLink.removeAttribute('download');
   }
 
+  lightboxDownloadedBadge.hidden = !downloadedIds.has(item.id);
+  lightboxDownloadLink.onclick = () => {
+    markItemsDownloaded([item.id]);
+  };
+
   const deletable = canDeleteItem(item, auth);
   lightboxDeleteBtn.hidden = !deletable;
   lightboxDeleteBtn.onclick = () => confirmAndDelete(item.id);
@@ -630,6 +689,7 @@ async function downloadSelectedItems() {
     } else {
       triggerAnchorDownload(driveDownloadUrl(item.id));
     }
+    markItemsDownloaded([item.id]);
     showToast('선택한 파일 다운로드를 시작했습니다.', 'success');
     return;
   }
@@ -640,8 +700,11 @@ async function downloadSelectedItems() {
   }
 
   isDownloadingBatch = true;
+  stopDownloadBtn.hidden = false;
   const total = selectedItems.length;
-  const statuses = selectedItems.map(() => '대기 중');
+  const statuses = selectedItems.map((item) =>
+    downloadedIds.has(item.id) ? '이전 완료' : '대기 중'
+  );
 
   function renderDownloadModalList(completedCount) {
     const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
@@ -659,7 +722,9 @@ async function downloadSelectedItems() {
           : 'target="_blank" rel="noopener noreferrer"';
         const statusText = statuses[idx];
         const statusClass =
-          statusText === '요청 완료' ? 'download-item-status' : '';
+          statusText === '다운로드 완료' || statusText === '이전 완료'
+            ? 'download-item-status'
+            : '';
 
         return `
           <div class="download-item">
@@ -670,13 +735,34 @@ async function downloadSelectedItems() {
                 <span class="${statusClass}">${escapeHtml(statusText)}</span>
               </div>
             </div>
-            <a href="${escapeHtml(href)}" ${downloadAttr} class="btn btn-secondary btn-sm">
+            <a href="${escapeHtml(href)}" ${downloadAttr} data-manual-download-id="${escapeHtml(
+          item.id
+        )}" class="btn btn-secondary btn-sm">
               다운로드
             </a>
           </div>
         `;
       })
       .join('');
+
+    downloadFileList
+      .querySelectorAll('[data-manual-download-id]')
+      .forEach((link) => {
+        link.addEventListener('click', () => {
+          const id = link.getAttribute('data-manual-download-id');
+          if (!id) return;
+          const idx = selectedItems.findIndex((i) => i.id === id);
+          if (idx >= 0) statuses[idx] = '다운로드 완료';
+          markItemsDownloaded([id]);
+          const metaStatus = link
+            .closest('.download-item')
+            ?.querySelector('.download-item-meta span');
+          if (metaStatus) {
+            metaStatus.textContent = '다운로드 완료';
+            metaStatus.className = 'download-item-status';
+          }
+        });
+      });
   }
 
   renderDownloadModalList(0);
@@ -690,7 +776,8 @@ async function downloadSelectedItems() {
     } else {
       triggerHiddenIframeDownload(driveDownloadUrl(item.id));
     }
-    statuses[i] = '요청 완료';
+    statuses[i] = '다운로드 완료';
+    markItemsDownloaded([item.id]);
     renderDownloadModalList(i + 1);
     if (i < total - 1) {
       await new Promise((resolve) => setTimeout(resolve, 600));
@@ -698,6 +785,7 @@ async function downloadSelectedItems() {
   }
 
   isDownloadingBatch = false;
+  stopDownloadBtn.hidden = true;
 }
 
 async function confirmAndDelete(fileId) {
@@ -913,12 +1001,25 @@ function setupEventListeners() {
     syncCardSelectionDom();
   });
 
+  selectUndownloadedBtn.addEventListener('click', () => {
+    const undownloaded = getUndownloadedIds(visibleFlatItems, downloadedIds);
+    selectedIds = new Set(undownloaded);
+    syncCardSelectionDom();
+    showToast(`아직 안 받은 ${undownloaded.length}개 항목을 선택했습니다.`);
+  });
+
   clearSelectionBtn.addEventListener('click', () => {
     selectedIds = new Set();
     syncCardSelectionDom();
   });
 
   downloadSelectedBtn.addEventListener('click', downloadSelectedItems);
+
+  stopDownloadBtn.addEventListener('click', () => {
+    isDownloadingBatch = false;
+    stopDownloadBtn.hidden = true;
+    showToast('남은 다운로드를 중지했습니다.');
+  });
 
   filterTabs.querySelectorAll('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {

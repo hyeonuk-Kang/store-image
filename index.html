@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Pretendard:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles/main.css" />
+    <link rel="stylesheet" href="./styles/main.css?v=20261212-3" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="./config.js"></script>
   </head>
@@ -66,6 +66,14 @@
             <input id="selectAllCheckbox" type="checkbox" />
             <span>전체 선택</span>
           </label>
+          <button
+            id="selectUndownloadedBtn"
+            type="button"
+            class="btn btn-secondary btn-sm"
+            hidden
+          >
+            안 받은 항목만 선택
+          </button>
           <label class="sr-only" for="sortSelect">정렬 순서</label>
           <select id="sortSelect" class="sort-select">
             <option value="desc">최신순</option>
@@ -186,7 +194,10 @@
       <div class="lightbox-card" role="dialog" aria-modal="true" aria-labelledby="lightboxUploader">
         <div class="lightbox-top">
           <div class="lightbox-info">
-            <div id="lightboxUploader" class="lightbox-uploader"></div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+              <span id="lightboxUploader" class="lightbox-uploader"></span>
+              <span id="lightboxDownloadedBadge" class="downloaded-pill" hidden>✓ 다운로드 완료</span>
+            </div>
             <div id="lightboxDate" class="lightbox-date"></div>
           </div>
           <button
@@ -255,6 +266,9 @@
         </p>
         <div id="downloadFileList" class="download-file-list"></div>
         <div class="modal-footer">
+          <button id="stopDownloadBtn" type="button" class="btn btn-danger btn-sm" hidden>
+            다운로드 중지
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" data-close-modal="downloadModal">
             닫기
           </button>
@@ -291,6 +305,6 @@
 
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js"></script>
+    <script type="module" src="./src/app.js?v=20261212-3"></script>
   </body>
 </html>

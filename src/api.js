@@ -30,20 +30,45 @@ async function postToGas(config, payload, accessKey = '') {
     ...(accessKey ? { key: accessKey } : {}),
   };
 
-  // GAS는 application/json 요청 시 CORS preflight가 실패하므로 text/plain으로 전송한다.
-  const response = await fetch(config.gasWebAppUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8',
-    },
-    body: JSON.stringify(body),
-  });
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      // GAS는 application/json 요청 시 CORS preflight가 실패하므로 text/plain으로 전송한다.
+      const response = await fetch(config.gasWebAppUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
+        body: JSON.stringify(body),
+      });
 
-  const data = await parseGasJson(response);
-  if (!data?.ok) {
-    throw makeApiError(data, '요청을 처리하지 못했습니다.');
+      if (response.status >= 500 && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+
+      const data = await parseGasJson(response);
+      if (!data?.ok) {
+        const apiErr = makeApiError(data, '요청을 처리하지 못했습니다.');
+        if (Number(apiErr.status) >= 500 && attempt === 0) {
+          lastErr = apiErr;
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
+        }
+        throw apiErr;
+      }
+      return data;
+    } catch (err) {
+      lastErr = err;
+      const isTransient = !err?.code || Number(err?.status) >= 500;
+      if (attempt === 0 && isTransient) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      throw err;
+    }
   }
-  return data;
+  throw lastErr;
 }
 
 export async function fetchGallery(config, { accessKey = '', isDemo = false } = {}) {

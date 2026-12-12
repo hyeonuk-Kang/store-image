@@ -384,3 +384,65 @@ export function pruneSelectedIds(selectedSet, items = []) {
   }
   return next;
 }
+
+export const DOWNLOADED_STORAGE_KEY = 'grandma_80th_album_downloaded_v1';
+
+/**
+ * localStorage 등 Storage에서 다운로드 완료한 파일 ID 집합을 복원한다.
+ */
+export function loadDownloadedIds(storage, key = DOWNLOADED_STORAGE_KEY) {
+  try {
+    if (!storage || typeof storage.getItem !== 'function') return new Set();
+    const raw = storage.getItem(key);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((v) => typeof v === 'string' && v.length > 0));
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * 다운로드 완료한 파일 ID 집합을 Storage에 저장한다.
+ */
+export function saveDownloadedIds(
+  storage,
+  idSet,
+  key = DOWNLOADED_STORAGE_KEY
+) {
+  try {
+    if (!storage || typeof storage.setItem !== 'function') return false;
+    storage.setItem(key, JSON.stringify(Array.from(idSet || [])));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 하나 이상의 ID를 다운로드 완료 집합에 추가한 새 Set을 반환한다.
+ */
+export function markDownloadedIds(downloadedSet, ids) {
+  const next = new Set(downloadedSet);
+  const list = Array.isArray(ids) ? ids : [ids];
+  for (const id of list) {
+    if (typeof id === 'string' && id.length > 0) {
+      next.add(id);
+    }
+  }
+  return next;
+}
+
+/**
+ * 표시 목록 중 아직 다운로드 완료되지 않은 항목의 ID 배열을 반환한다.
+ */
+export function getUndownloadedIds(items = [], downloadedSet = new Set()) {
+  const result = [];
+  for (const item of items) {
+    if (item?.id && !downloadedSet.has(item.id)) {
+      result.push(item.id);
+    }
+  }
+  return result;
+}
